@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pagine di {{ username }}</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f0f0;
+            padding: 20px;
+        }
+        h2 {
+            margin-top: 30px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        td {
+            padding: 15px;
+            width: 33%;
+        }
+        .box {
+            background: #fff;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 8px;
+        }
+        .nome-sito {
+            font-weight: bold;
+            color: #007bff;
+            text-decoration: none;
+        }
+        .nome-sito:hover {
+            text-decoration: underline;
+        }
+        .utente, .psw {
+            background: #f9f9f9;
+            padding: 5px;
+            border-radius: 5px;
+            width: 100%;
+            word-break: break-all;
+            cursor: pointer;
+        }
+    </style>
+    <script>
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                alert("Copiato: " + text);
+            });
+        }
+    </script>
+</head>
+<body>
+    <h1>Ciao {{ username }}, i tuoi siti:</h1>
+
+    {% for categoria, siti in dati.items() %}
+        <h2>{{ categoria }}</h2>
+        <table>
+            {% for sito in siti %}
+                {% if loop.index0 % 3 == 0 %}
+                <tr>
+                {% endif %}
+                    <td>
+                        <div class="box">
+                            <a class="nome-sito" href="{{ sito.ip }}" target="_blank">{{ sito.nome_sito }}</a>
+                            <div class="utente" oncontextmenu="event.preventDefault(); copyToClipboard('{{ sito.utente }}');">
+                                Utente: {{ sito.utente }}
+                            </div>
+                            <div class="psw" oncontextmenu="event.preventDefault(); copyToClipboard('{{ sito.psw }}');">
+                                Password: ********
+                            </div>
+                        </div>
+                    </td>
+                {% if loop.index0 % 3 == 2 or loop.last %}
+                </tr>
+                {% endif %}
+            {% endfor %}
+        </table>
+    {% endfor %}
+
+    <hr>
+    <div style="margin-top: 30px;">
+        <button type="button" onclick="mostraForm('aggiungi')">AGGIUNGI / MODIFICA</button>
+        <button type="button" onclick="mostraForm('elimina')">ELIMINA</button>
+    </div>
+    
+    <!-- Modale INIZIO -->
+    <div id="form-container" class="modal" style="display:none;">
+        <div class="modal-content" style="background:#f9f9f9; padding:20px; border-radius:10px; width:400px; margin:auto; position:relative; top:50px;">
+            <span style="position:absolute; top:10px; right:15px; cursor:pointer;" onclick="chiudiForm()">&times;</span>
+            <form id="gestioneForm" method="POST" action="">
+                <input type="hidden" name="username" value="{{ username }}">
+                <h3 id="form-title"></h3>
+
+                <div>
+                    <label><strong>Categoria:</strong></label><br>
+                    <input list="categorie-list" id="categoria-select" name="categoria" onchange="aggiornaNomiSito()">
+                    <datalist id="categorie-list">
+                        {% for categoria, siti in dati.items() %}
+                            <option value="{{ categoria }}">
+                        {% endfor %}
+                    </datalist>
+                </div>
+
+                <div style="margin-top:10px;">
+                    <label><strong>Nome Sito:</strong></label><br>
+                    <input list="nomi-sito-list" id="nome-sito-select" name="nome_sito" onchange="popolaCampi()">
+                    <datalist id="nomi-sito-list">
+                        <!-- Popolato dinamicamente via JS -->
+                    </datalist>
+                </div>
+
+                <div style="margin-top:10px;">
+                    <label>IP:
+                        <input type="text" name="ip" id="ip-field">
+                    </label>
+                </div>
+
+                <div style="margin-top:10px;">
+                    <label>Username:
+                        <input type="text" name="user" id="user-field">
+                    </label>
+                </div>
+
+                <div style="margin-top:10px;">
+                    <label>Password:
+                        <input type="text" name="psw" id="psw-field">
+                    </label>
+                </div>
+
+                <div style="margin-top:10px;">
+                    <button type="submit">Conferma</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <!-- Modale FINE -->
+
+    <script>
+        const datiUtente = {{ dati|tojson }};
+    
+        function mostraForm(tipo) {
+            document.getElementById('form-container').style.display = 'block';
+            document.getElementById('form-title').innerText = tipo === 'elimina' ? 'Elimina Sito' : 'Aggiungi / Modifica Sito';
+            document.getElementById('gestioneForm').action = tipo === 'elimina' ? '/elimina' : '/aggiungi_modifica';
+            aggiornaCategorie();
+        }
+    
+        function chiudiForm() {
+            document.getElementById('form-container').style.display = 'none';
+        }
+    
+        function aggiornaCategorie() {
+            const catSelect = document.getElementById('categoria-select');
+            const nuovaCat = document.getElementById('nuova-categoria');
+            if (catSelect.value === "") {
+                nuovaCat.style.display = 'block';
+            } else {
+                nuovaCat.style.display = 'none';
+            }
+            aggiornaNomiSito();
+        }
+    
+        function aggiornaNomiSito() {
+            const categoria = document.getElementById('categoria-select').value;
+            const datalist = document.getElementById('nomi-sito-list');
+            datalist.innerHTML = '';
+
+            if (categoria && datiUtente[categoria]) {
+                datiUtente[categoria].forEach(sito => {
+                    const opt = document.createElement('option');
+                    opt.value = sito.nome_sito;
+                    datalist.appendChild(opt);
+                });
+            }
+            popolaCampi();
+        }
+
+        function popolaCampi() {
+            const catSelect = document.getElementById('categoria-select');
+            const categoria = catSelect.value || document.getElementById('nuova-categoria').value;
+            const nomeSelect = document.getElementById('nome-sito-select');
+            const nome_sito = nomeSelect.value || document.getElementById('nuovo-sito').value;
+    
+            const sito = datiUtente[categoria]?.find(s => s.nome_sito === nome_sito);
+            if (sito) {
+                document.getElementById('ip-field').value = sito.ip;
+                document.getElementById('user-field').value = sito.utente;
+                document.getElementById('psw-field').value = sito.psw;
+            } else {
+                document.getElementById('ip-field').value = '';
+                document.getElementById('user-field').value = '';
+                document.getElementById('psw-field').value = '';
+            }
+        }
+    </script>      
+
+</body>
+</html>
