@@ -1,0 +1,9 @@
+ISTRUZIONI AMBIENTE VIRTUALE
+
+Localizzarsi:   cd /Users/cosimomartini/Desktop/Pitone/PROGETTI/SitoPSW
+Creare:         python3 -m venv venv
+Aprire:         source venv/bin/activate
+Chiudere:       deactivate
+
+Pacchetti installati con il comando "pip install <nome pacchetto>"
+    flask
